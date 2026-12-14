@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
-import { api, type PublicUser } from "@/lib/api";
+import { api, ApiRequestError, type PublicUser } from "@/lib/api";
 
 type Message = {
   role: "assistant" | "visitor";
@@ -44,6 +44,7 @@ export function CandidateChat({ userName }: { userName: string }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [userNotFound, setUserNotFound] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const fullName = profile
@@ -58,6 +59,7 @@ export function CandidateChat({ userName }: { userName: string }) {
         const publicProfile = await api.getPublicUser(userName);
         if (!active) return;
 
+        setUserNotFound(false);
         setProfile(publicProfile);
         const name = `${publicProfile.first_name} ${publicProfile.last_name}`.trim();
         setMessages((current) => {
@@ -69,7 +71,12 @@ export function CandidateChat({ userName }: { userName: string }) {
             },
           ];
         });
-      } catch {
+      } catch (cause) {
+        if (active && cause instanceof ApiRequestError && cause.code === "not_found") {
+          setUserNotFound(true);
+          return;
+        }
+
         // Keep the username and initials fallback if the public profile is unavailable.
       }
     }
@@ -115,6 +122,30 @@ export function CandidateChat({ userName }: { userName: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (userNotFound) {
+    return (
+      <main className="public-page public-not-found">
+        <header className="public-header">
+          <Brand />
+          <Link href="/" className="public-powered">
+            Made with <b>skillfolio.</b>
+          </Link>
+        </header>
+        <section className="public-not-found-content" aria-labelledby="not-found-title">
+          <span className="public-spark" aria-hidden="true">✳</span>
+          <span className="card-kicker">PROFILE UNAVAILABLE</span>
+          <h1 id="not-found-title">No such user exists</h1>
+          <p>We couldn’t find a SkillFolio profile for @{userName}.</p>
+          <Link href="/" className="button button-dark">Back to SkillFolio <span>↗</span></Link>
+        </section>
+        <footer className="public-footer">
+          <span>SKILLFOLIO · A MORE HUMAN WAY TO SHARE YOUR WORK</span>
+          <Link href="/register">Create yours ↗</Link>
+        </footer>
+      </main>
+    );
   }
 
   return (

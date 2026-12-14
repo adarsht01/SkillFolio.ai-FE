@@ -4,11 +4,13 @@ export type ApiError = { error?: { code?: string; message?: string; details?: un
 
 export class ApiRequestError extends Error {
   status: number;
+  code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -28,13 +30,15 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
 
   if (!response.ok) {
     let message = `Request failed (${response.status}). Please try again.`;
+    let code: string | undefined;
     try {
       const body = (await response.json()) as ApiError;
       message = body.error?.message ?? message;
+      code = body.error?.code;
     } catch {
       // Keep the useful status message when the API response is not JSON.
     }
-    throw new ApiRequestError(message, response.status);
+    throw new ApiRequestError(message, response.status, code);
   }
 
   if (response.status === 204) return undefined as T;
