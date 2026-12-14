@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import { api, User } from "@/lib/api";
 import { saveSession } from "@/lib/session";
 import { Brand } from "@/components/brand";
+import { DeveloperContact } from "@/components/developer-contact";
 
 export function AuthForm({ mode }: { mode: "register" | "login" }) {
   const router = useRouter();
@@ -52,7 +53,7 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
     } catch { setUsernameState(""); }
   }
 
-  return <main className="auth-shell"><div className="auth-left"><div className="auth-brand"><Brand /></div><div className="auth-quote"><span>✳</span><h2>Make your work<br />easy to <em>understand.</em></h2><p>A little more context can change everything.</p></div><div className="auth-foot">YOUR WORK, WITH ROOM TO BREATHE.</div></div><div className="auth-right"><Link className="auth-back" href="/">← Back to home</Link><div className="auth-form-wrap"><div className="eyebrow"><span className="eyebrow-dot" /> {isRegister ? "START YOUR SKILLFOLIO" : "WELCOME BACK"}</div><h1>{isRegister ? "Your story starts here." : "Good to see you."}</h1><p className="auth-intro">{isRegister ? "Create your account and give your work a place to shine." : "Sign in to pick up right where you left off."}</p><form onSubmit={handleSubmit} className="form-stack">
+  return <main className="auth-shell"><div className="auth-left"><div className="auth-brand"><Brand /></div><div className="auth-quote"><span>✳</span><h2>Make your work<br />easy to <em>understand.</em></h2><p>A little more context can change everything.</p></div><div className="auth-foot"><span>YOUR WORK, WITH ROOM TO BREATHE.</span><DeveloperContact /></div></div><div className="auth-right"><Link className="auth-back" href="/">← Back to home</Link><div className="auth-form-wrap"><div className="eyebrow"><span className="eyebrow-dot" /> {isRegister ? "START YOUR SKILLFOLIO" : "WELCOME BACK"}</div><h1>{isRegister ? "Your story starts here." : "Good to see you."}</h1><p className="auth-intro">{isRegister ? "Create your account and give your work a place to shine." : "Sign in to pick up right where you left off."}</p><form onSubmit={handleSubmit} className="form-stack">
       {isRegister && <div className="field-row"><label className="field"><span>First name</span><input name="first_name" autoComplete="given-name" placeholder="Alex" required /></label><label className="field"><span>Last name</span><input name="last_name" autoComplete="family-name" placeholder="Morgan" required /></label></div>}
       <label className="field"><span>Username</span><input name="user_name" autoComplete="username" placeholder="alexmorgan" minLength={3} required onBlur={(event) => checkUsername(event.target.value)} />{usernameState && <small className={usernameState.includes("available") ? "field-success" : "field-error"}>{usernameState}</small>}</label>
       <label className="field"><span>Password</span><input name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} placeholder="At least 8 characters" minLength={8} required /></label>

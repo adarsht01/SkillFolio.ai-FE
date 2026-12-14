@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Header } from "@/components/header";
+import { DeveloperContact } from "@/components/developer-contact";
 
 export default function HomePage() {
   return (
@@ -47,7 +48,7 @@ export default function HomePage() {
         </div>
       </section>
       <section className="closing-section" id="for-talent"><div className="container closing-inner"><div><div className="eyebrow"><span className="eyebrow-dot" /> START WITH WHAT YOU’VE DONE</div><h2>The work is yours.<br /><em>Make it easy to see.</em></h2></div><Link className="button button-light" href="/register">Create your SkillFolio <span aria-hidden="true">↗</span></Link></div></section>
-      <footer className="site-footer"><div className="container footer-inner"><span>© 2026 SkillFolio</span><span>YOUR WORK, WITH ROOM TO BREATHE.</span><Link href="/login">Log in ↗</Link></div></footer>
+      <footer className="site-footer"><div className="container footer-inner"><span>© 2026 SkillFolio</span><span>YOUR WORK, WITH ROOM TO BREATHE.</span><DeveloperContact /><Link href="/login">Log in ↗</Link></div></footer>
     </main>
   );
 }

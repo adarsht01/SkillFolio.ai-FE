@@ -1,11 +1,12 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, KnowledgeSource, User } from "@/lib/api";
 import { clearSession, readSession, Session } from "@/lib/session";
 import { Brand } from "@/components/brand";
+import { DeveloperContact } from "@/components/developer-contact";
 
 const statusLabel: Record<KnowledgeSource["status"], string> = { uploaded: "Queued", in_progress: "Processing", success: "Ready", failed: "Failed" };
 const keyStateFor = (username: string) => `skillfolio.key-state.${username}`;
@@ -30,6 +31,11 @@ export function Dashboard() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [failedProfilePic, setFailedProfilePic] = useState<string | null>(null);
   const [profile, setProfile] = useState<User | null>(null);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [shareFeedback, setShareFeedback] = useState("");
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  const shareMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const activeSession = readSession();
     if (!activeSession) { router.replace("/login"); return; }
@@ -65,6 +71,34 @@ export function Dashboard() {
     } catch { /* A stale local preference should never prevent workspace access. */ }
     return () => { active = false; };
   }, [router]);
+
+  useEffect(() => {
+    if (!profile) return;
+    setShareUrl(new URL(`/skillfolio/hireme/${encodeURIComponent(profile.user_name)}`, window.location.origin).toString());
+  }, [profile?.user_name]);
+
+  useEffect(() => {
+    setCanNativeShare(typeof navigator.share === "function");
+  }, []);
+
+  useEffect(() => {
+    if (!shareMenuOpen) return;
+
+    function dismissShareMenu(event: PointerEvent) {
+      if (!shareMenuRef.current?.contains(event.target as Node)) setShareMenuOpen(false);
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setShareMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", dismissShareMenu);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissShareMenu);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [shareMenuOpen]);
 
   const accessToken = session?.accessToken;
 
@@ -244,6 +278,34 @@ export function Dashboard() {
   function signOut() { clearSession(); router.push("/"); }
   if (!session || !profile) return <div className="page-loading">Opening your workspace…</div>;
 
+  async function copyProfileLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareFeedback("Profile link copied.");
+    } catch {
+      setShareFeedback("Couldn’t copy the link. Try email or another share option.");
+    }
+  }
+
+  function emailProfileLink() {
+    const subject = `${profile.first_name}'s SkillFolio profile`;
+    const body = `Take a look at ${profile.first_name}'s public profile: ${shareUrl}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  async function shareProfileLink() {
+    try {
+      await navigator.share({
+        title: `${profile.first_name}'s SkillFolio profile`,
+        text: `Take a look at ${profile.first_name}'s public profile.`,
+        url: shareUrl,
+      });
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") return;
+      setShareFeedback("Couldn’t open the share options. Copy the link or email it instead.");
+    }
+  }
+
   return (
     <main className="dashboard-shell">
       <section className="dashboard-main">
@@ -264,19 +326,57 @@ export function Dashboard() {
             <button className="dashboard-signout" onClick={signOut}>Sign out</button>
             <span className={`preview-action ${hasConfiguredApiKey ? "" : "preview-action-disabled"}`} tabIndex={hasConfiguredApiKey ? undefined : 0}>
               {hasConfiguredApiKey ? (
-                <Link
-                  className="button button-dark button-small"
-                  href={`/skillfolio/hireme/${encodeURIComponent(profile.user_name)}`}
-                  target="_blank"
-                >
-                  Preview page <span>↗</span>
-                </Link>
+                <div className="dashboard-share" ref={shareMenuRef}>
+                  <button
+                    className="button button-dark button-small dashboard-share-trigger"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={shareMenuOpen}
+                    onClick={() => { setShareMenuOpen((open) => !open); setShareFeedback(""); }}
+                  >
+                    My Profile
+                    <svg className="dashboard-profile-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="8" r="3.25" />
+                      <path d="M5.5 20c.8-3.5 3.2-5.3 6.5-5.3s5.7 1.8 6.5 5.3" />
+                    </svg>
+                  </button>
+                  {shareMenuOpen && (
+                    <div className="dashboard-share-popover" role="dialog" aria-label="Profile actions">
+                      <Link
+                        className="button button-dark button-small dashboard-chatbot-link"
+                        href={`/skillfolio/hireme/${encodeURIComponent(profile.user_name)}`}
+                        target="_blank"
+                        onClick={() => setShareMenuOpen(false)}
+                      >
+                        Chatbot <span>↗</span>
+                      </Link>
+                      <div className="dashboard-share-icon-row" aria-label="Share profile">
+                        <button type="button" onClick={copyProfileLink} disabled={!shareUrl} aria-label="Copy profile link" title="Copy link">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V4h12v12h-4M4 8h12v12H4z" /></svg>
+                        </button>
+                        <button type="button" onClick={emailProfileLink} disabled={!shareUrl} aria-label="Email profile link" title="Email link">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7" /></svg>
+                        </button>
+                        {canNativeShare && (
+                          <button type="button" onClick={shareProfileLink} disabled={!shareUrl} aria-label="More share options" title="More share options">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7" /></svg>
+                          </button>
+                        )}
+                      </div>
+                      {shareFeedback && <span className="dashboard-share-feedback" role="status">{shareFeedback}</span>}
+                    </div>
+                  )}
+                </div>
               ) : (
                 <button className="button button-dark button-small" type="button" disabled>
-                  Preview page <span>↗</span>
+                  My Profile
+                  <svg className="dashboard-profile-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="3.25" />
+                    <path d="M5.5 20c.8-3.5 3.2-5.3 6.5-5.3s5.7 1.8 6.5 5.3" />
+                  </svg>
                 </button>
               )}
-              {!hasConfiguredApiKey && <span className="preview-tooltip" role="tooltip">Please configure your API key to get access to your preview page.</span>}
+              {!hasConfiguredApiKey && <span className="preview-tooltip" role="tooltip">Please configure your API key to open your chatbot.</span>}
             </span>
           </div>
         </header>
@@ -520,7 +620,7 @@ export function Dashboard() {
               </section>
             </div>
           </div>
-          <footer className="dashboard-footer">YOUR WORK, WITH ROOM TO BREATHE. <span>SKILLFOLIO © 2026</span></footer>
+          <footer className="dashboard-footer"><span>YOUR WORK, WITH ROOM TO BREATHE.</span><DeveloperContact /><span>SKILLFOLIO © 2026</span></footer>
         </div>
       </section>
     </main>

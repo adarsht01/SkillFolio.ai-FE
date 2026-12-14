@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
+import { DeveloperContact } from "@/components/developer-contact";
 import { api, ApiRequestError, type PublicUser } from "@/lib/api";
 
 type Message = {
@@ -142,6 +143,7 @@ export function CandidateChat({ userName }: { userName: string }) {
         </section>
         <footer className="public-footer">
           <span>SKILLFOLIO · A MORE HUMAN WAY TO SHARE YOUR WORK</span>
+          <DeveloperContact />
         </footer>
       </main>
     );
@@ -287,6 +289,7 @@ export function CandidateChat({ userName }: { userName: string }) {
 
       <footer className="public-footer">
         <span>SKILLFOLIO · A MORE HUMAN WAY TO SHARE YOUR WORK</span>
+        <DeveloperContact />
       </footer>
     </main>
   );
