@@ -277,6 +277,7 @@ export function Dashboard() {
 
   function signOut() { clearSession(); router.push("/"); }
   if (!session || !profile) return <div className="page-loading">Opening your workspace…</div>;
+  const profileFirstName = profile.first_name;
 
   async function copyProfileLink() {
     try {
@@ -288,16 +289,16 @@ export function Dashboard() {
   }
 
   function emailProfileLink() {
-    const subject = `${profile.first_name}'s SkillFolio profile`;
-    const body = `Take a look at ${profile.first_name}'s public profile: ${shareUrl}`;
+    const subject = `${profileFirstName}'s SkillFolio profile`;
+    const body = `Take a look at ${profileFirstName}'s public profile: ${shareUrl}`;
     window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   async function shareProfileLink() {
     try {
       await navigator.share({
-        title: `${profile.first_name}'s SkillFolio profile`,
-        text: `Take a look at ${profile.first_name}'s public profile.`,
+        title: `${profileFirstName}'s SkillFolio profile`,
+        text: `Take a look at ${profileFirstName}'s public profile.`,
         url: shareUrl,
       });
     } catch (cause) {
