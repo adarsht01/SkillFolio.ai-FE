@@ -129,8 +129,8 @@ export function CandidateChat({ userName }: { userName: string }) {
       <main className="public-page public-not-found">
         <header className="public-header">
           <Brand />
-          <Link href="/" className="public-powered">
-            Made with <b>skillfolio.</b>
+          <Link href="/register" className="public-create-link">
+            Create your own <span aria-hidden="true">↗</span>
           </Link>
         </header>
         <section className="public-not-found-content" aria-labelledby="not-found-title">
@@ -142,7 +142,6 @@ export function CandidateChat({ userName }: { userName: string }) {
         </section>
         <footer className="public-footer">
           <span>SKILLFOLIO · A MORE HUMAN WAY TO SHARE YOUR WORK</span>
-          <Link href="/register">Create yours ↗</Link>
         </footer>
       </main>
     );
@@ -155,8 +154,8 @@ export function CandidateChat({ userName }: { userName: string }) {
         <div className="public-header-label">
           <span className="online-dot" /> A SKILLFOLIO PROFILE
         </div>
-        <Link href="/" className="public-powered">
-          Made with <b>skillfolio.</b>
+        <Link href="/register" className="public-create-link">
+          Create your own <span aria-hidden="true">↗</span>
         </Link>
       </header>
 
@@ -288,7 +287,6 @@ export function CandidateChat({ userName }: { userName: string }) {
 
       <footer className="public-footer">
         <span>SKILLFOLIO · A MORE HUMAN WAY TO SHARE YOUR WORK</span>
-        <Link href="/register">Create yours ↗</Link>
       </footer>
     </main>
   );

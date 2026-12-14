@@ -416,7 +416,25 @@ export function Dashboard() {
                       </select>
                     </label>
                     <label className="field">
-                      <span>API key</span>
+                      <span className="key-field-label">
+                        API key
+                        {provider === "groq" && (
+                          <details className="key-help">
+                            <summary aria-label="How to get a Groq API key" title="How to get a Groq API key">i</summary>
+                            <div className="key-help-popover">
+                              <b>Get a Groq API key</b>
+                              <ol>
+                                <li>Sign in to GroqCloud.</li>
+                                <li>Open API Keys and create a key.</li>
+                                <li>Copy it, then paste it here and save.</li>
+                              </ol>
+                              <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">
+                                Open Groq API Keys <span aria-hidden="true">↗</span>
+                              </a>
+                            </div>
+                          </details>
+                        )}
+                      </span>
                       <input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={configuredProvider === provider ? "Key saved · enter to replace" : "Paste your provider key"} autoComplete="off" />
                     </label>
                     <div className="key-form-actions">
