@@ -26,6 +26,7 @@ export function Dashboard() {
   const [error, setError] = useState("");
   const [llmError, setLlmError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [additionalInfo, setAdditionalInfo] = useState("");
   const [editingProfile, setEditingProfile] = useState(false);
   const [failedProfilePic, setFailedProfilePic] = useState<string | null>(null);
   const [profile, setProfile] = useState<User | null>(null);
@@ -118,6 +119,26 @@ export function Dashboard() {
       setSources((current) => [{ ...source, source_type: "file", is_active: true }, ...current]);
       setNotice(`${file.name} added. We’re getting it ready.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not upload this file."); }
+    finally { setBusy(false); }
+  }
+
+  function updateAdditionalInfo(value: string) {
+    const words = value.trim().split(/\s+/).filter(Boolean);
+    setAdditionalInfo(words.length > 100 ? words.slice(0, 100).join(" ") : value);
+  }
+
+  async function submitAdditionalInfo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !additionalInfo.trim()) return;
+    setError(""); setNotice(""); setBusy(true);
+    try {
+      const body = new FormData();
+      body.append("text", additionalInfo.trim());
+      const source = await api.uploadSource(body, session.accessToken);
+      setSources((current) => [{ ...source, source_type: "manual", is_active: true }, ...current]);
+      setAdditionalInfo("");
+      setNotice("Additional information added. We’re getting it ready.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this information."); }
     finally { setBusy(false); }
   }
 
@@ -305,6 +326,26 @@ export function Dashboard() {
                   <b>{busy ? "Working on it…" : "Drop a file, or browse"}</b>
                   <small>PDF or DOCX · up to 20 MB</small>
                 </label>
+                <form className="additional-info" onSubmit={submitAdditionalInfo}>
+                  <label className="additional-info-label" htmlFor="additional-info">Additional information</label>
+                  <p className="additional-info-copy">Add details that may not appear in your resume, such as compensation and location preferences.</p>
+                  <textarea
+                    id="additional-info"
+                    value={additionalInfo}
+                    onChange={(event) => updateAdditionalInfo(event.target.value)}
+                    placeholder={"My preferred location is Delhi\nI am available to relocate\nMy expected salary is negotiable\nCurrent CTC: 18 LPA; expected CTC: 24 LPA"}
+                    rows={5}
+                    disabled={busy}
+                    aria-describedby="additional-info-hints additional-info-count"
+                  />
+                  <div className="additional-info-footer">
+                    <small id="additional-info-hints">Up to 100 words. We’ll add these details to your knowledge base.</small>
+                    <span id="additional-info-count">{additionalInfo.trim() ? additionalInfo.trim().split(/\s+/).filter(Boolean).length : 0}/100</span>
+                  </div>
+                  <button className="button button-dark full-button" type="submit" disabled={busy || !additionalInfo.trim()}>
+                    {busy ? "Saving…" : "Add information"}<span>↗</span>
+                  </button>
+                </form>
               </section>
 
               <section className="dash-card" id="settings">
@@ -403,7 +444,7 @@ export function Dashboard() {
                 ) : sources.length === 0 ? (
                   <div className="source-empty">
                     <span className="file-icon">▤</span>
-                    <p>No sources yet. Upload a PDF or DOCX to get started.</p>
+                    <p>No sources yet. Upload a PDF or DOCX, or add information to get started.</p>
                     <a href="#knowledge">Upload a document <span>↑</span></a>
                   </div>
                 ) : (
@@ -415,7 +456,15 @@ export function Dashboard() {
                         <article className={`managed-source ${isActive ? "source-active" : "source-inactive"}`} key={source.id}>
                           <span className="file-icon">▤</span>
                           <div className="managed-source-info">
-                            <b title={source.file_name ?? undefined}>{source.file_name || "Untitled source"}</b>
+                            <div className="managed-source-title">
+                              <b title={source.file_name ?? undefined}>{source.file_name || (source.source_type === "manual" ? "Additional information" : "Untitled source")}</b>
+                              {source.source_type === "manual" && source.additional_information && (
+                                <span className="additional-info-preview">
+                                  <span className="additional-info-tooltip" id={`source-info-${source.id}`} role="tooltip">{source.additional_information}</span>
+                                  <button type="button" className="additional-info-info" aria-label="Show additional information" aria-describedby={`source-info-${source.id}`}>i</button>
+                                </span>
+                              )}
+                            </div>
                             <span>
                               {(source.source_type ?? "file").toUpperCase()} · {statusLabel[source.status]} · {isActive ? "Active" : "Inactive"}
                               {source.created_at && ` · ${new Date(source.created_at).toLocaleDateString()}`}

@@ -58,6 +58,7 @@ export type KnowledgeSource = {
   id: string;
   source_type?: string;
   file_name: string | null;
+  additional_information?: string | null;
   status: "uploaded" | "in_progress" | "success" | "failed";
   created_at: string;
   is_active?: boolean;
