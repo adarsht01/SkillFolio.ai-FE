@@ -47,17 +47,27 @@ export type User = {
   first_name: string;
   last_name: string;
   profile_pic: string | null;
+  llm_error?: string | null;
+};
+
+export type PublicUser = Pick<User, "user_name" | "first_name" | "last_name" | "profile_pic"> & {
+  api_key_configure: boolean;
 };
 
 export type KnowledgeSource = {
   id: string;
-  file_name: string;
+  source_type?: string;
+  file_name: string | null;
   status: "uploaded" | "in_progress" | "success" | "failed";
   created_at: string;
+  is_active?: boolean;
   processing_error: string | null;
 };
 
 export const api = {
+  getPublicUser: (username: string) =>
+    request<PublicUser>(`/users/public/${encodeURIComponent(username)}`),
+  getCurrentUser: (token: string) => request<User>("/users/me", {}, token),
   checkUsername: (username: string) => request<{ username: string; exists: boolean }>(`/auth/check-username?username=${encodeURIComponent(username)}`),
   register: (body: { user_name: string; first_name: string; last_name: string; password: string }) =>
     request<User>("/register", { method: "POST", body: JSON.stringify(body) }),
@@ -69,7 +79,16 @@ export const api = {
     request<{ provider: string; configured: boolean }>("/llmkey", { method: "PUT", body: JSON.stringify(body) }, token),
   uploadSource: (body: FormData, token: string) =>
     request<KnowledgeSource>("/knowledge/sources/upload", { method: "POST", body }, token),
+  getSources: (token: string) =>
+    request<KnowledgeSource[]>("/knowledge/sources", {}, token),
   getSource: (id: string, token: string) => request<KnowledgeSource>(`/knowledge/sources/${encodeURIComponent(id)}`, {}, token),
+  setSourceActive: (id: string, isActive: boolean, token: string) =>
+    request<{ is_active?: boolean }>(`/knowledge/sources/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active: isActive }),
+    }, token),
+  deleteSource: (id: string, token: string) =>
+    request<void>(`/knowledge/sources/${encodeURIComponent(id)}`, { method: "DELETE" }, token),
   retrySource: (id: string, token: string) => request<KnowledgeSource>(`/knowledge/sources/${encodeURIComponent(id)}/retry`, { method: "POST" }, token),
   queryKnowledge: (body: { user_name: string; query: string }) =>
     request<{ status: "answered" | "out_of_scope" | "no_information"; answer: string; matched_types: string[] }>("/knowledge/query", { method: "POST", body: JSON.stringify(body) }),
