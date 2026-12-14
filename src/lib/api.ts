@@ -1,0 +1,76 @@
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
+
+export type ApiError = { error?: { code?: string; message?: string; details?: unknown[] } };
+
+export class ApiRequestError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiRequestError("Could not reach SkillFolio. Check that the API is running and try again.", 0);
+  }
+
+  if (!response.ok) {
+    let message = `Request failed (${response.status}). Please try again.`;
+    try {
+      const body = (await response.json()) as ApiError;
+      message = body.error?.message ?? message;
+    } catch {
+      // Keep the useful status message when the API response is not JSON.
+    }
+    throw new ApiRequestError(message, response.status);
+  }
+
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export type User = {
+  id: string;
+  user_name: string;
+  first_name: string;
+  last_name: string;
+  profile_pic: string | null;
+};
+
+export type KnowledgeSource = {
+  id: string;
+  file_name: string;
+  status: "uploaded" | "in_progress" | "success" | "failed";
+  created_at: string;
+  processing_error: string | null;
+};
+
+export const api = {
+  checkUsername: (username: string) => request<{ username: string; exists: boolean }>(`/auth/check-username?username=${encodeURIComponent(username)}`),
+  register: (body: { user_name: string; first_name: string; last_name: string; password: string }) =>
+    request<User>("/register", { method: "POST", body: JSON.stringify(body) }),
+  login: (body: { user_name: string; password: string }) =>
+    request<{ accessToken: string; token_type: string; expires_in: number }>("/login", { method: "POST", body: JSON.stringify(body) }),
+  updateProfile: (body: FormData, token: string) =>
+    request<User>("/users", { method: "PUT", body }, token),
+  configureKey: (body: { provider: "openai" | "groq"; api_key: string }, token: string) =>
+    request<{ provider: string; configured: boolean }>("/llmkey", { method: "PUT", body: JSON.stringify(body) }, token),
+  uploadSource: (body: FormData, token: string) =>
+    request<KnowledgeSource>("/knowledge/sources/upload", { method: "POST", body }, token),
+  getSource: (id: string, token: string) => request<KnowledgeSource>(`/knowledge/sources/${encodeURIComponent(id)}`, {}, token),
+  retrySource: (id: string, token: string) => request<KnowledgeSource>(`/knowledge/sources/${encodeURIComponent(id)}/retry`, { method: "POST" }, token),
+  queryKnowledge: (body: { user_name: string; query: string }) =>
+    request<{ status: "answered" | "out_of_scope" | "no_information"; answer: string; matched_types: string[] }>("/knowledge/query", { method: "POST", body: JSON.stringify(body) }),
+};
