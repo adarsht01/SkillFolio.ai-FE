@@ -12,6 +12,8 @@ type Message = {
   sources?: string[];
 };
 
+const profileLoadingMessage = "I’m getting ready for your questions. Just a moment…";
+
 function ProfileAvatar({
   profile,
   fallback,
@@ -36,10 +38,11 @@ function ProfileAvatar({
 
 export function CandidateChat({ userName }: { userName: string }) {
   const [profile, setProfile] = useState<PublicUser | null>(null);
+  const [profileReady, setProfileReady] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: `Hi, I’m ${userName}’s profile assistant. How can I help you?`,
+      text: profileLoadingMessage,
     },
   ]);
   const [query, setQuery] = useState("");
@@ -54,6 +57,10 @@ export function CandidateChat({ userName }: { userName: string }) {
 
   useEffect(() => {
     let active = true;
+    setProfile(null);
+    setProfileReady(false);
+    setUserNotFound(false);
+    setMessages([{ role: "assistant", text: profileLoadingMessage }]);
 
     async function loadPublicProfile() {
       try {
@@ -62,6 +69,7 @@ export function CandidateChat({ userName }: { userName: string }) {
 
         setUserNotFound(false);
         setProfile(publicProfile);
+        setProfileReady(true);
         const name = `${publicProfile.first_name} ${publicProfile.last_name}`.trim();
         setMessages((current) => {
           if (current.length !== 1 || current[0].role !== "assistant") return current;
@@ -95,7 +103,7 @@ export function CandidateChat({ userName }: { userName: string }) {
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = query.trim();
-    if (!text || busy) return;
+    if (!text || busy || !profileReady) return;
 
     setQuery("");
     setError("");
@@ -277,7 +285,7 @@ export function CandidateChat({ userName }: { userName: string }) {
               <span>{error || "Answers grounded in the profile they shared."}</span>
               <button
                 type="submit"
-                disabled={busy || !query.trim()}
+                disabled={busy || !profileReady || !query.trim()}
                 aria-label="Send question"
               >
                 ↑
