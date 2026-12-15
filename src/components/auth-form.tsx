@@ -58,6 +58,10 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
       <label className="field"><span>Username</span><input name="user_name" autoComplete="username" placeholder="alexmorgan" minLength={3} required onBlur={(event) => checkUsername(event.target.value)} />{usernameState && <small className={usernameState.includes("available") ? "field-success" : "field-error"}>{usernameState}</small>}</label>
       <label className="field"><span>Password</span><input name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} placeholder="At least 8 characters" minLength={8} required /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="button button-dark auth-submit" type="submit" disabled={busy}>{busy ? "One moment…" : isRegister ? "Create account" : "Log in"}<span aria-hidden="true">↗</span></button>
+      <button className="button button-dark auth-submit" type="submit" disabled={busy} aria-busy={busy}>
+        {busy && <span className="auth-spinner" aria-hidden="true" />}
+        {busy ? (isRegister ? "Creating account…" : "Logging in…") : isRegister ? "Create account" : "Log in"}
+        {!busy && <span aria-hidden="true">↗</span>}
+      </button>
       </form><p className="auth-switch">{isRegister ? "Already have an account?" : "New to SkillFolio?"} <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Log in" : "Create an account"}</Link></p><p className="auth-terms">By continuing, you agree to keep your work and your story yours.</p></div></div></main>;
 }
